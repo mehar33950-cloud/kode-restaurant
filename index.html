@@ -266,7 +266,7 @@ th,td{border-radius:0!important}
 <nav class="bottomNav" id="bottomNav"></nav><div id="modal"></div>
 
 <script>
-  window.TABLE_ID = <?!= JSON.stringify(tableId || '') ?>;
+window.TABLE_ID = '';
 var DB=null,user=null;
 let page='dashboard',cat='All',cart=[],orderType='dinein',selectedTable='',searchQ='';
 const $=id=>document.getElementById(id), money=n=>'Rs. '+(isFinite(Number(n))?Number(n):0).toLocaleString(), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -274,7 +274,12 @@ const pages=[['dashboard','Dashboard'],['pos','POS'],['tables','Tables'],['kitch
 const access={admin:pages.map(p=>p[0]),cashier:['dashboard','pos','tables','orders','menu','customers','reports'],waiter:['tables','pos','orders'],kitchen:['kitchen'],rider:['orders']};
 function toast(m){$('toast').textContent=m;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function loading(v){}
-function call(action,p){return new Promise(res=>{if(window.google&&google.script&&google.script.run){google.script.run.withSuccessHandler(res).withFailureHandler(e=>res({ok:false,error:e.message})).api(action,p||{})}else res(localApi(action,p||{}))})}
+const API_URL='https://script.google.com/macros/s/AKfycbxOYUGMmFqgTLpYup2rCOLQBvB311aDRQIvMg-phGEGOZQqOnaH4IPW_VOt5O5s-Dhf/exec';
+function call(action,p){
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:action,p:p||{}})})
+    .then(r=>r.json()).catch(e=>({ok:false,error:e.message}));
+}
 /* Local demo fallback, Apps Script uses Google Sheets */
 function seed(){let d={Users:[],Categories:['Starters','BBQ','Karahi','Pizza','Burger','Drinks','Desserts'].map((n,i)=>({id:'c'+i,name:n})),Menu:[['Chicken Karahi Half',1450,'Karahi'],['Chicken Tikka',380,'BBQ'],['Seekh Kebab 4pc',520,'BBQ'],['Zinger Burger',450,'Burger'],['Chicken Pizza Medium',1150,'Pizza'],['Mint Margarita',250,'Drinks'],['Cold Drink 345ml',120,'Drinks'],['Fries',280,'Starters'],['Dal Fry',350,'Karahi'],['Biryani Chicken',320,'Starters']].map((m,i)=>({id:'m'+i,name:m[0],price:m[1],category:m[2],available:true})),Tables:Array.from({length:20},(_,i)=>({id:'t'+(i+1),name:'Table '+(i+1),capacity:4,status:'available',orderId:'',waiter:'',startedAt:''})),Orders:[],OrderItems:[],Customers:[],Inventory:[{id:'i1',name:'Chicken',qty:18,unit:'kg',lowAt:5,cost:650},{id:'i2',name:'Cooking Oil',qty:4,unit:'L',lowAt:5,cost:550},{id:'i3',name:'Rice',qty:40,unit:'kg',lowAt:10,cost:280}],Expenses:[],Staff:[{id:'s1',name:'Ali',role:'Waiter',phone:'0300-0000000',salary:45000,active:true}],Attendance:[],Settings:[],settings:{restaurantName:'KODE Restaurant',taxPercent:5,servicePercent:0,deliveryCharge:150}};localStorage.setItem('kodeRest',JSON.stringify(d));return d}
 function localDB(){try{return JSON.parse(localStorage.getItem('kodeRest'))||seed()}catch(e){return seed()}}
